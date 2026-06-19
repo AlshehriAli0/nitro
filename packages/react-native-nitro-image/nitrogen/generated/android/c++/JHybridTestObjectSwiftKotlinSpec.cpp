@@ -56,6 +56,7 @@ namespace margelo::nitro::image { class HybridBaseSpec; }
 #include "JHybridBaseSpec.hpp"
 #include <functional>
 #include "JFunc_void_std__vector_Powertrain_.hpp"
+#include <exception>
 #include "JFunc_void.hpp"
 #include "JFunc_void_std__optional_double_.hpp"
 
@@ -340,6 +341,10 @@ namespace margelo::nitro::image {
     auto __result = method(_javaPart);
     return __result;
   }
+  void JHybridTestObjectSwiftKotlinSpec::throwError(const std::exception_ptr& error) {
+    static const auto method = _javaPart->getClass()->getMethod<void(jni::alias_ref<jni::JThrowable> /* error */)>("throwError");
+    method(_javaPart, jni::getJavaExceptionForCppException(error));
+  }
   std::string JHybridTestObjectSwiftKotlinSpec::tryOptionalParams(double num, bool boo, const std::optional<std::string>& str) {
     static const auto method = _javaPart->getClass()->getMethod<jni::local_ref<jni::JString>(double /* num */, jboolean /* boo */, jni::alias_ref<jni::JString> /* str */)>("tryOptionalParams");
     auto __result = method(_javaPart, num, boo, str.has_value() ? jni::make_jstring(str.value()) : nullptr);
@@ -413,8 +418,8 @@ namespace margelo::nitro::image {
       promise->addOnResolvedListener([=](const double& __result) {
         __promise->cthis()->resolve(jni::JDouble::valueOf(__result));
       });
-      promise->addOnRejectedListener([=](const std::exception& __error) {
-        auto __jniError = jni::JCppException::create(__error);
+      promise->addOnRejectedListener([=](const std::exception_ptr& __error) {
+        auto __jniError = jni::getJavaExceptionForCppException(__error);
         __promise->cthis()->reject(__jniError);
       });
       return __promise;
@@ -439,8 +444,8 @@ namespace margelo::nitro::image {
       promise->addOnResolvedListener([=](const Car& __result) {
         __promise->cthis()->resolve(JCar::fromCpp(__result));
       });
-      promise->addOnRejectedListener([=](const std::exception& __error) {
-        auto __jniError = jni::JCppException::create(__error);
+      promise->addOnRejectedListener([=](const std::exception_ptr& __error) {
+        auto __jniError = jni::getJavaExceptionForCppException(__error);
         __promise->cthis()->reject(__jniError);
       });
       return __promise;
@@ -463,10 +468,11 @@ namespace margelo::nitro::image {
     auto __result = method(_javaPart, [&]() {
       jni::local_ref<JPromise::javaobject> __promise = JPromise::create();
       promise->addOnResolvedListener([=]() {
+        __promise->cthis()->resolve(nullptr);
         __promise->cthis()->resolve(JUnit::instance());
       });
-      promise->addOnRejectedListener([=](const std::exception& __error) {
-        auto __jniError = jni::JCppException::create(__error);
+      promise->addOnRejectedListener([=](const std::exception_ptr& __error) {
+        auto __jniError = jni::getJavaExceptionForCppException(__error);
         __promise->cthis()->reject(__jniError);
       });
       return __promise;

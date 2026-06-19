@@ -332,6 +332,13 @@ export class KotlinCxxBridgedType implements BridgedType<'kotlin', 'c++'> {
             return this.type.getCode(language)
         }
       }
+      case 'error':
+        switch (language) {
+          case 'c++':
+            return 'jni::JThrowable'
+          default:
+            return this.type.getCode(language)
+        }
       default:
         return this.type.getCode(language)
     }
@@ -533,10 +540,14 @@ export class KotlinCxxBridgedType implements BridgedType<'kotlin', 'c++'> {
 [&]() {
   jni::local_ref<JPromise::javaobject> __promise = JPromise::create();
   ${parameterName}->addOnResolvedListener([=]() {
-    __promise->cthis()->resolve(JUnit::instance());
+    __promise->cthis()->resolve(nullptr);
   });
   ${parameterName}->addOnRejectedListener([=](const std::exception& __error) {
     auto __jniError = jni::JCppException::create(__error);
+    __promise->cthis()->resolve(JUnit::instance());
+  });
+  ${parameterName}->addOnRejectedListener([=](const std::exception_ptr& __error) {
+    auto __jniError = jni::getJavaExceptionForCppException(__error);
     __promise->cthis()->reject(__jniError);
   });
   return __promise;
@@ -550,8 +561,8 @@ export class KotlinCxxBridgedType implements BridgedType<'kotlin', 'c++'> {
   ${parameterName}->addOnResolvedListener([=](const ${resolvingType}& __result) {
     __promise->cthis()->resolve(${indent(bridge.parseFromCppToKotlin('__result', 'c++', true), '    ')});
   });
-  ${parameterName}->addOnRejectedListener([=](const std::exception& __error) {
-    auto __jniError = jni::JCppException::create(__error);
+  ${parameterName}->addOnRejectedListener([=](const std::exception_ptr& __error) {
+    auto __jniError = jni::getJavaExceptionForCppException(__error);
     __promise->cthis()->reject(__jniError);
   });
   return __promise;
@@ -563,6 +574,13 @@ export class KotlinCxxBridgedType implements BridgedType<'kotlin', 'c++'> {
             return parameterName
         }
       }
+      case 'error':
+        switch (language) {
+          case 'c++':
+            return `jni::getJavaExceptionForCppException(${parameterName})`
+          default:
+            return parameterName
+        }
       default:
         // no need to parse anything, just return as is
         return parameterName
@@ -767,6 +785,13 @@ __promise->resolve();
             return parameterName
         }
       }
+      case 'error':
+        switch (language) {
+          case 'c++':
+            return `jni::JniException(${parameterName})`
+          default:
+            return parameterName
+        }
       default:
         // no need to parse anything, just return as is
         return parameterName
